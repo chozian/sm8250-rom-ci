@@ -21,15 +21,15 @@ Tasks marked **(chozian)** change live settings or credentials. Agents must not 
 
 ## 3. Rollout
 
-- [ ] 3.1 Get chozian's approval, then push a branch and open the PR; verify `lint` passes on GitHub
-- [ ] 3.2 **(chozian)** Review and merge the PR; verify `lint` passes on `main`
-- [ ] 3.3 **(chozian)** Run `--check`, then `--apply`, then `--check` from WSL; verify the last run exits 0
-- [ ] 3.4 **(chozian)** Turn off "Allow administrators to bypass" on both environments in the web UI; verify it shows as off
+- [x] 3.1 Get chozian's approval, then push a branch and open the PR; verify `lint` passes on GitHub
+- [x] 3.2 **(chozian)** Review and merge the PR; verify `lint` passes on `main`
+- [x] 3.3 **(chozian)** Run `--check`, then `--apply`, then `--check` from WSL; verify the last run exits 0
+- [x] 3.4 **(chozian)** Turn off "Allow administrators to bypass" on both environments in the web UI; verify it shows as off
 - [ ] 3.5 **(chozian)** Create the fine-grained token from design decision 7 and replace the sandbox's `github` secret; verify the sandbox can still fetch from the repo
 
 ## 4. Live verification
 
-- [ ] 4.1 Verify `gh api repos/chozian/sm8250-rom-ci/rules/branches/main` lists all five rule types, and that the ruleset reports `current_user_can_bypass: never`
+- [x] 4.1 Verify `gh api repos/chozian/sm8250-rom-ci/rules/branches/main` lists all five rule types, and that the ruleset reports `current_user_can_bypass: never`
 - [ ] 4.2 From the sandbox, verify the token has no classic scopes, is denied `GET .../rulesets/{id}/history` (a read that needs Administration write), and that `--apply` refuses to start
 - [ ] 4.3 Open a small PR from the sandbox with the new token; verify that push and PR creation work and that merging is blocked until `lint` passes
 
