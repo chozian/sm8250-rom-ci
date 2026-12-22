@@ -31,7 +31,7 @@ Tasks marked **(chozian)** change live settings or credentials. Agents must not 
 
 - [x] 4.1 Verify `gh api repos/chozian/sm8250-rom-ci/rules/branches/main` lists all five rule types, and that the ruleset reports `current_user_can_bypass: never`
 - [x] 4.2 From the sandbox, verify the token has no classic scopes, is denied `GET .../rulesets/{id}/history` (a read that needs Administration write), and that `--apply` refuses to start
-- [ ] 4.3 Open a small PR from the sandbox with the new token; verify that push and PR creation work and that merging is blocked until `lint` passes
+- [x] 4.3 Open a small PR from the sandbox with the new token; verify that push and PR creation work and that merging is blocked until `lint` passes
 
 ## Workflow follow-up
 
