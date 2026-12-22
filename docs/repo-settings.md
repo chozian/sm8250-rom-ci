@@ -56,7 +56,7 @@ Coding agents use a fine-grained personal access token, so they can't change set
 
 Never give it **Deployments** write access, which allows approving gated jobs, or **Administration** write access.
 
-With this token, the drift check exits 2 because GitHub hides ruleset bypass lists from it. Only a maintainer's check can exit 0.
+With this token, the drift check works in full and can exit 0. `--apply` exits 2 before it changes anything, because the token can't read ruleset history, which needs **Administration** write access.
 
 ## Lint
 
