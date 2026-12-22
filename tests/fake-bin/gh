@@ -2,8 +2,9 @@
 """Stand-in for `gh api` that keeps repo settings in a JSON file.
 
 FAKE_STATE: state file. FAKE_LOG: every write request is appended here.
-FAKE_DENY: a path that answers 403. FAKE_HIDE_BYPASS: omit bypass_actors, as GitHub
-does for credentials that can't write rulesets.
+FAKE_DENY: a path that answers 403. FAKE_HIDE_BYPASS: omit bypass_actors.
+FAKE_READ_ONLY: act like a token with Administration read. GitHub still reports the
+user as admin and shows bypass_actors, but denies ruleset history and all writes.
 """
 import json
 import os
@@ -48,6 +49,8 @@ if method != "GET":
         file.write(f"{method} {path}\n")
 if path and path == os.environ.get("FAKE_DENY"):
     reply(403, {"message": "Forbidden"})
+if os.environ.get("FAKE_READ_ONLY") and (method != "GET" or path.endswith("/history")):
+    reply(403, {"message": "Resource not accessible by personal access token"})
 
 env = re.fullmatch(r"/environments/([^/]+)", path)
 policies = re.fullmatch(r"/environments/([^/]+)/deployment-branch-policies(?:/(\d+))?", path)
@@ -114,6 +117,8 @@ if path == "/rulesets":
         state["rulesets"].append({"id": new_id(), "source_type": "Repository", **data})
         reply(201, {})
     reply(200, [{"id": r["id"], "name": r["name"]} for r in state["rulesets"]])
+if re.fullmatch(r"/rulesets/\d+/history", path):
+    reply(200, [{"version_id": 1}])
 if ruleset:
     live = next(r for r in state["rulesets"] if r["id"] == int(ruleset[1]))
     if method == "PUT":

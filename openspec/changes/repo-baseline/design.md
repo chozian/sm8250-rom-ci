@@ -20,7 +20,7 @@ See proposal.md for motivation. Facts checked on 2026-12-21:
 
 **1. A script over the OpenTofu GitHub provider.** The provider would need a state backend, and that doesn't exist until `aws-foundation`. The cost is that we write our own comparison code. Compare only declared keys, so new GitHub fields don't show up as drift.
 
-**2. Layout.** `config/github/` holds `repository.json`, `actions.json`, `security.json`, `environments/*.json` and `rulesets/*.json`. `scripts/repo-settings.sh` takes `--check` (default) or `--apply`. Rulesets are matched by name, then created with POST or updated with PUT. Before its first write, apply checks `.permissions.admin` on the repo. That field may describe the user and not a fine-grained token's limits, so apply also requires GitHub to return `bypass_actors` on an existing ruleset, which it does only for credentials that can write rulesets. Inside a declared environment, undeclared branch policies are removed, because an extra policy would weaken the gate.
+**2. Layout.** `config/github/` holds `repository.json`, `actions.json`, `security.json`, `environments/*.json` and `rulesets/*.json`. `scripts/repo-settings.sh` takes `--check` (default) or `--apply`. Rulesets are matched by name, then created with POST or updated with PUT. Before its first write, apply checks `.permissions.admin` on the repo. That field may describe the user and not a fine-grained token's limits, so apply also requires a successful read of `/rulesets/{id}/history` on an existing ruleset, which needs Administration write. (`bypass_actors` doesn't work for this test: on 2026-12-22 GitHub returned it to a token with only Administration read.) If no ruleset exists yet, this test can't run, and GitHub's own denial of the first write is the only stop. Inside a declared environment, undeclared branch policies are removed, because an extra policy would weaken the gate.
 
 **3. Rulesets, not classic branch protection.** Rulesets also cover tags, and an empty bypass list applies to admins too.
 - `main`: `deletion`, `non_fast_forward`, `required_linear_history`, `pull_request` (0 approvals, squash only, threads resolved), `required_status_checks` (`lint`, strict, limited to the GitHub Actions app).
@@ -38,7 +38,7 @@ See proposal.md for motivation. Facts checked on 2026-12-21:
 |---|---|---|
 | Contents, Pull requests, Workflows | write | Push branches and open PRs |
 | Actions | read | Read runs and logs. Write would allow dispatching workflows |
-| Administration | read | Run `--check`. Bypass actors stay hidden, so the agent's result is "unverified" (exit 2) |
+| Administration | read | Run `--check`, which can verify every setting. Write would allow changing them |
 | Deployments, Environments, Secrets | none | Deployments write can approve gated jobs |
 
 GitHub's permission data confirms that approving a pending deployment needs Deployments write, and that changing rulesets or environments needs Administration write.

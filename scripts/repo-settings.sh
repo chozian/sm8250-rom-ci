@@ -230,15 +230,15 @@ require_admin() {
   if [[ $status != 200 ]] || ! jq -e '.permissions.admin == true' <<<"$body" >/dev/null; then
     die "--apply needs a credential with admin rights on $REPO"
   fi
-  # The field above describes the user, not a fine-grained token's own limits. GitHub
-  # shows bypass_actors only to credentials that can write rulesets, so use that too.
+  # The field above describes the user, not a fine-grained token's own limits. Reading
+  # a ruleset's history needs Administration write, so use that to test the token.
   get "/rulesets?per_page=1&includes_parents=false"
   [[ $status == 200 ]] || die "could not list rulesets: HTTP $status"
   id=$(jq -r '.[0].id // empty' <<<"$body")
   if [[ -n $id ]]; then
-    get "/rulesets/$id"
-    jq -e 'has("bypass_actors")' <<<"$body" >/dev/null ||
-      die "--apply needs a credential that can write repository settings"
+    get "/rulesets/$id/history?per_page=1"
+    [[ $status == 200 ]] ||
+      die "--apply needs a credential that can write repository settings (ruleset history: HTTP $status)"
   fi
 }
 
