@@ -1,2 +1,8 @@
 # sm8250-rom-ci
 CI pipeline for custom Android ROM builds on the OnePlus 8 series (sm8250)
+
+## Development
+
+- Run `scripts/lint.sh` before you open a pull request.
+- Repository settings are managed as code. See [docs/repo-settings.md](docs/repo-settings.md).
+- Planned and finished changes are in `openspec/`.

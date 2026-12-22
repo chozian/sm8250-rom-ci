@@ -1,0 +1,6 @@
+{
+  "vulnerability-alerts": true,
+  "automated-security-fixes": true,
+  "private-vulnerability-reporting": true,
+  "immutable-releases": true
+}
