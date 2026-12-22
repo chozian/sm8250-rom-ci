@@ -1,0 +1,28 @@
+# OpenTofu: state and plans can contain secrets.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!example.tfvars
+
+# Keys and keystores. scripts/check-policy.sh also blocks these in CI.
+*.pem
+*.key
+*.pk8
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ecdsa
+id_ed25519
+.env
+.env.*
+
+# Proprietary blobs, ROM sources and build outputs.
+/vendor/
+/out/
+/proprietary/
+*.img
+*.zip

@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Stand-in for `gh api` that keeps repo settings in a JSON file.
+
+FAKE_STATE: state file. FAKE_LOG: every write request is appended here.
+FAKE_DENY: a path that answers 403. FAKE_HIDE_BYPASS: omit bypass_actors, as GitHub
+does for credentials that can't write rulesets.
+"""
+import json
+import os
+import re
+import sys
+
+args = sys.argv[1:]
+assert args.pop(0) == "api"
+method, path, include, has_body = "GET", None, False, False
+while args:
+    arg = args.pop(0)
+    if arg == "-i":
+        include = True
+    elif arg == "-X":
+        method = args.pop(0)
+    elif arg == "--input":
+        assert args.pop(0) == "-"
+        has_body = True
+    else:
+        path = arg
+data = json.load(sys.stdin) if has_body else None
+prefix = "repos/chozian/sm8250-rom-ci"
+assert path.startswith(prefix), path
+path = path[len(prefix):].split("?")[0]
+
+with open(os.environ["FAKE_STATE"]) as file:
+    state = json.load(file)
+
+
+def reply(status, payload=None):
+    if include:
+        print(f"HTTP/2.0 {status} X\r\nContent-Type: application/json\r\n\r")
+    if payload is not None:
+        print(json.dumps(payload))
+    with open(os.environ["FAKE_STATE"], "w") as file:
+        json.dump(state, file)
+    sys.exit(0 if status < 400 else 1)
+
+
+if method != "GET":
+    with open(os.environ["FAKE_LOG"], "a") as file:
+        file.write(f"{method} {path}\n")
+if path and path == os.environ.get("FAKE_DENY"):
+    reply(403, {"message": "Forbidden"})
+
+env = re.fullmatch(r"/environments/([^/]+)", path)
+policies = re.fullmatch(r"/environments/([^/]+)/deployment-branch-policies(?:/(\d+))?", path)
+ruleset = re.fullmatch(r"/rulesets/(\d+)", path)
+
+
+def new_id():
+    state["next_id"] += 1
+    return state["next_id"]
+
+
+if path == "":
+    if method == "PATCH":
+        state["repo"].update(data)
+    reply(200, state["repo"])
+if path[1:] in state["toggles"]:
+    name = path[1:]
+    if method in ("PUT", "DELETE"):
+        state["toggles"][name] = method == "PUT"
+        reply(204)
+    enabled = state["toggles"][name]
+    if name == "vulnerability-alerts":
+        reply(204 if enabled else 404, None if enabled else {})
+    reply(200, {"enabled": enabled})
+if path.startswith("/actions/"):
+    name = path[len("/actions/"):]
+    if name.endswith("selected-actions") and state["actions"]["permissions"]["allowed_actions"] != "selected":
+        reply(409, {})
+    if method == "PUT":
+        state["actions"][name] = data
+        reply(204)
+    reply(200, state["actions"][name])
+if path == "/environments":
+    reply(200, {"environments": [{"name": name} for name in state["environments"]]})
+if env:
+    name = env[1]
+    if method == "PUT":
+        old = state["environments"].get(name, {"policies": []})
+        state["environments"][name] = {**data, "policies": old["policies"]}
+        reply(200, {})
+    if name not in state["environments"]:
+        reply(404, {})
+    live = state["environments"][name]
+    rules = [{"id": 1, "type": "branch_policy"}]
+    if live.get("wait_timer"):
+        rules.append({"id": 2, "type": "wait_timer", "wait_timer": live["wait_timer"]})
+    if live.get("reviewers"):
+        rules.append({"id": 3, "type": "required_reviewers",
+                      "prevent_self_review": live["prevent_self_review"],
+                      "reviewers": [{"type": r["type"], "reviewer": {"id": r["id"], "login": "x"}}
+                                    for r in live["reviewers"]]})
+    reply(200, {"name": name, "protection_rules": rules,
+                "deployment_branch_policy": live["deployment_branch_policy"]})
+if policies:
+    items = state["environments"][policies[1]]["policies"]
+    if method == "POST":
+        items.append({"id": new_id(), **data})
+    elif method == "DELETE":
+        items[:] = [item for item in items if item["id"] != int(policies[2])]
+        reply(204)
+    reply(200, {"branch_policies": items})
+if path == "/rulesets":
+    if method == "POST":
+        state["rulesets"].append({"id": new_id(), "source_type": "Repository", **data})
+        reply(201, {})
+    reply(200, [{"id": r["id"], "name": r["name"]} for r in state["rulesets"]])
+if ruleset:
+    live = next(r for r in state["rulesets"] if r["id"] == int(ruleset[1]))
+    if method == "PUT":
+        live.update(data)
+    if os.environ.get("FAKE_HIDE_BYPASS"):
+        live = {key: value for key, value in live.items() if key != "bypass_actors"}
+    reply(200, live)
+raise SystemExit(f"fake gh: unhandled {method} {path}")
