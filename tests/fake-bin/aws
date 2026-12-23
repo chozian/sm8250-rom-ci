@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Stand-in for the AWS CLI. FAKE_AWS is a directory of answers:
+#   REGION.SERVICE.OPERATION          JSON to print
+#   REGION.SERVICE.OPERATION.VALUE    the same, for a call with that last argument
+#   REGION.SERVICE.OPERATION.error    error code to fail with
+# Without a file it prints nothing, like the real CLI does for some empty lists.
+# Every call is appended to FAKE_LOG.
+args=()
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --region) region=$2; shift 2 ;;
+    --output | --cli-connect-timeout) shift 2 ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+echo "$region ${args[*]}" >>"$FAKE_LOG"
+name=$FAKE_AWS/$region.${args[0]}.${args[1]}
+if [[ -f $name.error ]]; then
+  echo "An error occurred ($(<"$name.error")) when calling the operation: arn:aws:iam::111122223333:user/x" >&2
+  exit 254
+fi
+last=$name.${args[-1]}
+if [[ ${#args[@]} -gt 2 && ${args[-1]} != */* && -f $last ]]; then
+  echo "$(<"$last")"
+elif [[ -f $name ]]; then
+  echo "$(<"$name")"
+fi

@@ -1,0 +1,17 @@
+# Items that belong in the account. scripts/aws-inventory.sh reads this file.
+# Format: REGION TYPE ID. All three can use * as a wildcard. Never add an account ID.
+# Items to keep that aren't part of the project go in the private keep file instead.
+
+# AWS creates these. Only AWS can use the two reserved IAM paths.
+* iam:role /aws-service-role/*
+* iam:role /aws-reserved/sso.amazonaws.com/*
+* iam:saml-provider saml-provider/AWSSSO_*_DO_NOT_DELETE
+
+# infra/bootstrap
+us-east-2 s3:bucket sm8250-rom-ci-state
+us-east-2 kms:key alias/sm8250-rom-ci-state
+
+# infra/account
+us-east-2 s3:bucket sm8250-rom-ci-audit-logs
+us-east-2 cloudtrail:trail sm8250-rom-ci-audit
+* accessanalyzer:analyzer sm8250-rom-ci-external
