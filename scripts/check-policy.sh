@@ -7,6 +7,11 @@
 # Usage: check-policy.sh [REPO_DIR]   (needs git, jq and yq on PATH)
 set -euo pipefail
 
+if ! command -v yq >/dev/null; then
+  echo "policy: yq is not on PATH. Run scripts/lint.sh, which provides the pinned version." >&2
+  exit 2
+fi
+
 cd "${1:-$(dirname "$0")/..}"
 failed=0
 fail() {

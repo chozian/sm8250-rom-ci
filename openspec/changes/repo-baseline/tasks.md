@@ -9,6 +9,7 @@ Tasks marked **(chozian)** change live settings or credentials. Agents must not 
 - [x] 1.3 Add the workflow policy and forbidden-file checks with passing and failing fixtures; verify a test exists and passes for each failure scenario in `specs/workflow-policy/spec.md`
 - [x] 1.4 Add `.github/workflows/lint.yml` (job `lint`, on `pull_request` and pushes to `main`, `permissions: {}` at top level, `contents: read` on the job, checkout pinned by SHA without persisted credentials); verify `scripts/lint.sh` passes on it
 - [x] 1.5 Add `.github/dependabot.yml` for `github-actions`, weekly with a cooldown; verify it against the published Dependabot schema
+- [x] 1.6 Make `scripts/check-policy.sh` exit 2 with a clear message when `yq` is missing; verify with a test that runs it without `yq` on `PATH`
 
 ## 2. Settings as code
 
@@ -35,6 +36,6 @@ Tasks marked **(chozian)** change live settings or credentials. Agents must not 
 
 ## Workflow follow-up
 
-- Archive the change. It was verified against the specs on 2026-12-22 with no critical issues.
-- In the first change that adds or edits a workflow, verify that an agent can push it with the new token.
-- In the first `aws-build` run, verify that an agent can't approve the waiting deployment.
+- Archive the change after task 1.6. It was verified against the specs on 2026-12-22 with no critical issues. Two `agent-access` scenarios are not yet tested live, as listed below.
+- "Normal agent work": add a task to the first change that adds or edits a workflow, to verify that an agent can push it with the new token.
+- "Agent approves a deployment": add a task to the change that first runs a job in `aws-build`, to verify that GitHub denies an agent's approval and the job keeps waiting.
