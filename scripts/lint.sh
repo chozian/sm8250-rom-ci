@@ -22,12 +22,13 @@ check_json() {
 check_shell() { list '*.sh' | xargs -0 shellcheck; }
 
 # The checks are independent, so run them in parallel and print the logs in order.
-names=(actionlint shellcheck zizmor json policy tests)
+names=(actionlint shellcheck zizmor json policy infra tests)
 actionlint >"$work/actionlint.log" 2>&1 & pids=($!)
 check_shell >"$work/shellcheck.log" 2>&1 & pids+=($!)
 zizmor --offline --no-progress . >"$work/zizmor.log" 2>&1 & pids+=($!)
 check_json >"$work/json.log" 2>&1 & pids+=($!)
 scripts/check-policy.sh >"$work/policy.log" 2>&1 & pids+=($!)
+scripts/check-infra.sh >"$work/infra.log" 2>&1 & pids+=($!)
 tests/run.sh >"$work/tests.log" 2>&1 & pids+=($!)
 
 failed=0
