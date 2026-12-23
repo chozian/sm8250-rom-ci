@@ -63,4 +63,10 @@ new_repo renamed-key
 printf -- '-----BEGIN %s KEY-----\n' "RSA PRIVATE" >"$repo/notes.txt"
 expect "private key under another name" 1 "notes.txt: contains a private key" policy
 
+# Outside a git repo, both git commands fail. That must not count as a clean result.
+repo=$tmp/not-a-repo
+mkdir -p "$repo"
+expect "failed file listing" 1 "could not list the files" policy
+expect "failed key scan" 1 "could not scan for private keys" policy
+
 finish
