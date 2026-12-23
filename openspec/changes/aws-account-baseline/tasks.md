@@ -24,7 +24,7 @@ Tasks marked **(chozian)** need AWS or GitHub admin access. Agents must not run 
 - [x] 3.5 Write `infra/account` with the settings in the `account-security` spec; verify with `tofu test` that each per-region setting covers every listed region, that the log bucket is private and keeps logs for one year, and that no address or limit is in the repo
 - [x] 3.6 Add the `opentofu` ecosystem to `.github/dependabot.yml`; verify it against the published Dependabot schema
 - [x] 3.7 Document bootstrap, state recovery, budget import and apply in `docs/aws-account.md`; verify the migration commands with a local backend and passphrase key, including that unencrypted state is refused afterwards
-- [ ] 3.8 With chozian's go-ahead, open the PR; verify `lint` passes on GitHub
+- [x] 3.8 With chozian's go-ahead, open the PR; verify `lint` passes on GitHub
 - [ ] 3.9 **(chozian)** Review and merge the PR
 
 ## 4. Cleanup
