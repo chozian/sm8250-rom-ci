@@ -15,6 +15,13 @@ workflow plain <<<'{on: [push, pull_request], permissions: {}, jobs: {a: {permis
 workflow deploy <<<'{on: workflow_dispatch, permissions: {}, jobs: {a: {environment: release, permissions: {id-token: write}}}}'
 expect "good workflows pass" 0 "" policy
 
+# Use a PATH that has every tool the script needs except yq.
+mkdir "$tmp/no-yq"
+for tool in bash dirname git jq; do
+  ln -s "$(command -v "$tool")" "$tmp/no-yq/$tool"
+done
+expect "missing yq" 2 "yq is not on PATH" env PATH="$tmp/no-yq" "$root/scripts/check-policy.sh" "$repo"
+
 new_repo no-permissions
 workflow bad <<<'{on: push, jobs: {a: {}}}'
 expect "missing top-level permissions" 1 "bad.yml: top-level" policy
@@ -62,5 +69,11 @@ expect "keystore" 1 "app.jks: forbidden" policy
 new_repo renamed-key
 printf -- '-----BEGIN %s KEY-----\n' "RSA PRIVATE" >"$repo/notes.txt"
 expect "private key under another name" 1 "notes.txt: contains a private key" policy
+
+# Outside a git repo, both git commands fail. That must not count as a clean result.
+repo=$tmp/not-a-repo
+mkdir -p "$repo"
+expect "failed file listing" 1 "could not list the files" policy
+expect "failed key scan" 1 "could not scan for private keys" policy
 
 finish

@@ -7,6 +7,11 @@
 # Usage: check-policy.sh [REPO_DIR]   (needs git, jq and yq on PATH)
 set -euo pipefail
 
+if ! command -v yq >/dev/null; then
+  echo "policy: yq is not on PATH. Run scripts/lint.sh, which provides the pinned version." >&2
+  exit 2
+fi
+
 cd "${1:-$(dirname "$0")/..}"
 failed=0
 fail() {
@@ -49,9 +54,14 @@ while IFS= read -r -d '' file; do
       ;;
   esac
 done < <(git ls-files -z --cached --others --exclude-standard)
+wait "$!" || fail . "could not list the files"
 
 while IFS= read -r -d '' file; do
   fail "$file" "contains a private key"
-done < <(git grep -lzIE --untracked -e '-----BEGIN ([A-Z]+ )*PRIVATE KEY' || true)
+done < <(git grep -lzIE --untracked -e '-----BEGIN ([A-Z]+ )*PRIVATE KEY')
+# git grep exits 1 when nothing matches. Anything higher means that the scan failed.
+status=0
+wait "$!" || status=$?
+[[ $status -le 1 ]] || fail . "could not scan for private keys"
 
 exit "$failed"

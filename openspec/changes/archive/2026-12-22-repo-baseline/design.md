@@ -43,6 +43,8 @@ See proposal.md for motivation. Facts checked on 2026-12-21:
 
 GitHub's permission data confirms that approving a pending deployment needs Deployments write, and that changing rulesets or environments needs Administration write.
 
+On 2026-12-22 chozian confirmed on the token page that the token covers only this repo and has no Deployments permission.
+
 **8. Tests use a fake `gh`.** `tests/` puts a stub on `PATH` that serves recorded responses and logs writes. This proves "check never writes" and "second apply is a no-op" without touching the live repo.
 
 ## Risks / Trade-offs
