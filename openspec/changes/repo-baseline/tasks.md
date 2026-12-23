@@ -35,5 +35,6 @@ Tasks marked **(chozian)** change live settings or credentials. Agents must not 
 
 ## Workflow follow-up
 
-- Verify the implementation against the specs, then archive the change.
+- Archive the change. It was verified against the specs on 2026-12-22 with no critical issues.
+- In the first change that adds or edits a workflow, verify that an agent can push it with the new token.
 - In the first `aws-build` run, verify that an agent can't approve the waiting deployment.
