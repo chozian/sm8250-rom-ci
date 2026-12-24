@@ -19,6 +19,9 @@ add_secret() { printf '%s\n' "$client_secret" >"$1/leak.txt" && git -C "$1" add 
   git init -q --bare "$tmp/fresh.git"
   in_repo remote add origin "$tmp/fresh.git"
   expect "setup" 0 "hooks are installed" "$repo/scripts/setup-hooks.sh"
+  # Hooks in the Git config would be ignored by an older Git that shares the clone.
+  expect "the hooks are files" 0 "" grep -q "^exec scripts/prek.sh" "$repo/.git/hooks/pre-commit" "$repo/.git/hooks/pre-push"
+  expect "no hooks in the Git config" 1 "" in_repo config --get-regexp '^hook\.'
   before=$(hook_files)
   expect "second run" 0 "hooks are installed" "$repo/scripts/setup-hooks.sh"
   expect "second run changes nothing" 0 "$before" hook_files
@@ -47,6 +50,14 @@ pids=($!)
   expect "the existing hook still runs" 0 "old hook ran" in_repo commit --allow-empty -m x
   add_secret "$repo"
   blocked "the new hook runs too" "leak.txt:1: secret" in_repo commit -m "$message_marker"
+
+  new_clone main-worktree
+  in_repo worktree add -q "$tmp/linked" -b linked
+  expect "setup from a linked worktree" 0 "" "$tmp/linked/scripts/setup-hooks.sh"
+  add_secret "$repo"
+  blocked "the main worktree is covered" "leak.txt:1: secret" in_repo commit -m "$message_marker"
+  add_secret "$tmp/linked"
+  blocked "the linked worktree is covered" "leak.txt:1: secret" git -C "$tmp/linked" commit -m "$message_marker"
 
   new_clone elsewhere
   mkdir "$tmp/shared-hooks"

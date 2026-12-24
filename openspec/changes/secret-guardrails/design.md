@@ -20,6 +20,7 @@ See proposal.md for motivation. All facts were checked on 2026-12-24 with the pi
 - **Verified:** on a first push, `PRE_COMMIT_FROM_REF` is not set. With `pre-commit` 4.7.0, `PRE_COMMIT_TO_REF` isn't set either.
 - **Verified:** `pre-commit` 4.7.0 has the same gap when one push updates several branches.
 - **Verified:** a normal install writes the absolute path of `prek` into the hook. `--hook-command` accepts a path relative to the repo instead, which also works from subdirectories and linked worktrees.
+- **Verified:** with Git 2.98.0, a normal install puts the hooks in the Git config instead of in hook files. Git 2.47.3 ignores them there, so a commit with a secret succeeds. With `--git-dir`, prek writes hook files, which both versions run.
 - **Verified:** if `core.hooksPath` is set, `prek install` writes to that directory. An existing hook is kept and still runs.
 - **Verified:** hooks from `prek util init-template-dir` run in every new repo, and pass when a repo has no hook config unless `--no-allow-missing-config` is set.
 
@@ -95,7 +96,7 @@ Commit author details are left out on purpose: the maintainer's commit address i
 
 Both downloads matched these hashes. The URLs are `https://github.com/j178/prek/releases/download/v0.6.2/prek-x86_64-unknown-linux-gnu.tar.gz` and `https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz`.
 
-**7. Setup.** `scripts/setup-hooks.sh` runs `prek install --hook-command scripts/prek.sh`. The relative path makes the hooks work on the host and in a sandbox that shares the clone. The command stops if `core.hooksPath` is set, because that directory may serve other repos.
+**7. Setup.** `scripts/setup-hooks.sh` runs `prek install --hook-command scripts/prek.sh --git-dir DIR`, where `DIR` is the shared `.git` directory, and checks that the hook files exist. The relative path makes the hooks work on the host and in a sandbox that shares the clone. The command stops if `core.hooksPath` is set, because that directory may serve other repos.
 
 `scripts/prek.sh` also unsets `SKIP` and `PREK_SKIP`, so a leftover variable can't turn the hooks off. A person can still use `--no-verify`.
 

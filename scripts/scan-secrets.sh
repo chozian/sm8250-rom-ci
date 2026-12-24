@@ -89,15 +89,20 @@ prepare_words() {
   done <"$words_file"
 }
 
+# read_report LABEL JQ_FIELDS   Writes the findings as lines to $work/findings.
+read_report() {
+  jq -r ".[] | [$2] | @tsv" "$work/$1.json" >"$work/findings" || die "the scanner's report could not be read"
+}
+
 # report_leaks LABEL   One line for each finding: commit, file, line and rule.
 report_leaks() {
   local commit file line rule where
+  read_report "$1" '(.Commit | if . == "" or . == null then "-" else . end), .File, .StartLine, .RuleID'
   while IFS=$'\t' read -r commit file line rule; do
     where="$(clean "$file"):$line"
     [[ $commit == - ]] || where="commit ${commit:0:12}, $where"
     report "$where: secret found by rule $rule"
-  done < <(jq -r '.[] | [(.Commit | if . == "" or . == null then "-" else . end), .File, .StartLine, .RuleID] | @tsv' "$work/$1.json")
-  wait "$!" || die "the scanner's report could not be read"
+  done <"$work/findings"
 }
 
 # check_blobs COMMIT_OR_EMPTY PREFIX   Checks the files in the arrays paths and blobs:
@@ -169,11 +174,11 @@ scan_commits() {
   done <"$work/log"
   # The relative path gives each finding a fixed fingerprint, for .betterleaksignore.
   scan messages "$work" dir messages
+  read_report messages '.File, .RuleID'
   while IFS=$'\t' read -r file rule; do
     commit=${file##*/}
     report "commit ${commit:0:12}, commit message: secret found by rule $rule"
-  done < <(jq -r '.[] | [.File, .RuleID] | @tsv' "$work/messages.json")
-  wait "$!" || die "the scanner's report could not be read"
+  done <"$work/findings"
 
   [[ -s $work/words ]] || return 0
   grep -rFil -f "$work/words" "$work/messages" >"$work/matches" || status=$?

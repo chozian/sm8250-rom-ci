@@ -35,5 +35,14 @@ if hooks_path=$(git config --get core.hooksPath); then
   exit 1
 fi
 # The relative path also works in a sandbox that shares this clone but has another home directory.
-scripts/prek.sh --quiet install --hook-command scripts/prek.sh
+# With a new Git, prek would put the hooks in the Git config, which an older Git in that sandbox
+# ignores. --git-dir makes it write hook files, which every version runs.
+git_dir=$(git rev-parse --path-format=absolute --git-common-dir)
+scripts/prek.sh --quiet install --hook-command scripts/prek.sh --git-dir "$git_dir"
+for hook in pre-commit pre-push; do
+  if ! grep -qs '^exec scripts/prek\.sh ' "$git_dir/hooks/$hook"; then
+    echo "error: the $hook hook was not installed in $git_dir/hooks" >&2
+    exit 1
+  fi
+done
 echo "The pre-commit and pre-push hooks are installed."
