@@ -12,6 +12,7 @@ if ! command -v yq >/dev/null; then
   exit 2
 fi
 
+source "$(dirname "$0")/forbidden-files.sh"
 cd "${1:-$(dirname "$0")/..}"
 failed=0
 fail() {
@@ -46,13 +47,7 @@ done
 
 # Tracked files plus new files that aren't ignored. Print names only, never content.
 while IFS= read -r -d '' file; do
-  name=${file##*/}
-  case ${name,,} in
-    *.tfstate | *.tfstate.* | *.tfplan | *.pem | *.key | *.pk8 | *.p12 | *.pfx | *.jks | *.keystore | \
-      id_rsa | id_ecdsa | id_ed25519)
-      fail "$file" "forbidden file type"
-      ;;
-  esac
+  ! is_forbidden_file "$file" || fail "$file" "forbidden file type"
 done < <(git ls-files -z --cached --others --exclude-standard)
 wait "$!" || fail . "could not list the files"
 

@@ -1,0 +1,15 @@
+# Rules for scripts/scan-secrets.sh. Put exceptions here, never in a comment next to the secret.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "oci-idcs-client-secret"
+description = "Oracle identity domain client secret"
+regex = '''idcscs-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'''
+keywords = ["idcscs-"]
+
+[[rules]]
+id = "oci-tenancy-or-user-ocid"
+description = "Oracle tenancy or user OCID"
+regex = '''ocid1\.(?:tenancy|user)\.oc1\.\.[a-z0-9]{40,}'''
+keywords = ["ocid1."]

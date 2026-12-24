@@ -48,13 +48,15 @@ See proposal.md for motivation. All facts were checked on 2026-12-24 with the pi
 
 It always passes `--config`, `--ignore-gitleaks-allow`, `--redact` and `--exit-code 3`. Exit 0 means clean, 3 means a leak, and anything else means that the scan failed. All but 0 block. It writes the scanner's report to a temporary file and prints only the commit, file, line and rule, because the normal output would put email addresses and commit messages in public logs.
 
+An empty rules file makes the scanner report "no leaks" and exit 0. So each run first checks that the rules find two fake values, one for a default rule and one for an Oracle rule.
+
 **2. `push` scans more than the branch being pushed.** The range is:
 
 ```
---diff-merges=first-parent $PRE_COMMIT_TO_REF --branches --tags --not --remotes=$PRE_COMMIT_REMOTE_NAME
+--diff-merges=first-parent $PRE_COMMIT_TO_REF HEAD --branches --tags --not --remotes=$PRE_COMMIT_REMOTE_NAME
 ```
 
-This covers every local branch and tag that the remote doesn't have, so the branches that prek doesn't report are included. It also covers a first push. `PRE_COMMIT_TO_REF` is left out when it isn't set. The cost is that a secret in one unpushed local branch blocks pushes of other branches too. The message names the commit and explains this.
+This covers every local branch and tag that the remote doesn't have, so the branches that prek doesn't report are included. It also covers a first push. `PRE_COMMIT_TO_REF` is left out when it isn't set, and `HEAD` covers a detached HEAD in that case. A push to a URL instead of a named remote scans everything. The cost is that a secret in one unpushed local branch blocks pushes of other branches too. The message names the commit and explains this.
 
 Alternatives: using `PRE_COMMIT_FROM_REF` and `PRE_COMMIT_TO_REF`, as first planned, misses the other branches. Reading Git's list of branches in `scripts/prek.sh` before prek does would be exact, but wouldn't work for people who use `pre-commit`.
 

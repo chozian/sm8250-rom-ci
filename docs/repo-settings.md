@@ -65,3 +65,5 @@ scripts/lint.sh
 ```
 
 This runs the same checks as the `lint` workflow. It needs Linux x86_64, `curl`, `git`, `jq`, Python 3 and about 1 GB of disk space for the AWS provider. It needs no AWS credentials. The linters are downloaded and verified against `scripts/tools.lock`. Dependabot doesn't update that file, so update versions, URLs and hashes there by hand.
+
+It also scans the full Git history for secrets, so it fails in a shallow clone. [secrets.md](secrets.md) explains the scan and the Git hooks that run it before a commit and a push.
