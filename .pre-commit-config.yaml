@@ -1,0 +1,20 @@
+# Git hooks that stop secrets before they leave this machine. Install them with
+# scripts/setup-hooks.sh. See docs/secrets.md.
+default_install_hook_types: [pre-commit, pre-push]
+repos:
+  - repo: local
+    hooks:
+      - id: secrets-staged
+        name: scan staged content for secrets
+        entry: scripts/scan-secrets.sh staged
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: secrets-push
+        name: scan unpublished commits for secrets
+        entry: scripts/scan-secrets.sh push
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

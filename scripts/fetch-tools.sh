@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
-# Download the pinned lint tools, verify each SHA-256, and unpack them into a directory.
-# Usage: fetch-tools.sh DEST_DIR [LOCK_FILE]
+# Download the pinned tools, verify each SHA-256, and unpack them into a directory.
+# Usage: fetch-tools.sh DEST_DIR [--lock FILE] [TOOL...]   (no names means all tools)
 set -euo pipefail
 
-dest=${1:?usage: fetch-tools.sh DEST_DIR [LOCK_FILE]}
-lock=${2:-$(dirname "$0")/tools.lock}
+dest=${1:?usage: fetch-tools.sh DEST_DIR [--lock FILE] [TOOL...]}
+shift
+lock=$(dirname "$0")/tools.lock
+if [[ ${1:-} == --lock ]]; then
+  lock=${2:?--lock needs a file}
+  shift 2
+fi
+declare -A wanted=()
+for name in "$@"; do wanted[$name]=1; done
+all=$((${#wanted[@]} == 0))
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/sm8250-rom-ci
 
 if [[ $(uname -sm) != "Linux x86_64" ]]; then
@@ -45,11 +53,17 @@ mkdir -p "$cache" "$dest"
 pids=()
 while read -r name version sha url; do
   [[ -z $name || $name == \#* ]] && continue
+  [[ $all -eq 1 || -n ${wanted[$name]:-} ]] || continue
+  unset "wanted[$name]"
   fetch "$name" "$version" "$sha" "$url" &
   pids+=($!)
 done <"$lock"
 
 failed=0
+for name in "${!wanted[@]}"; do
+  echo "error: $name is not in $lock" >&2
+  failed=1
+done
 for pid in "${pids[@]}"; do
   wait "$pid" || failed=1
 done
