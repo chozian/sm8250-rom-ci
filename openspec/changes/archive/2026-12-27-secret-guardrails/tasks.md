@@ -42,9 +42,9 @@ Tasks marked **(chozian)** need knowledge, access or approval that agents don't 
 
 - [x] 6.1 Run the full check; verify that `scripts/lint.sh` and `openspec validate --all` pass
 - [x] 6.2 With chozian's go-ahead, push the branch and open the pull request; verify that `lint` passes on GitHub, that its log shows the scan covering the full history, and that the diff contains no private data
-- [ ] 6.3 **(chozian)** Review and merge the pull request
-- [ ] 6.4 **(chozian)** Run `scripts/setup-hooks.sh` on WSL, and create the private word list there; verify with a throwaway commit that a listed entry is blocked and not shown
-- [ ] 6.5 In an agent sandbox, install the hooks if the clone doesn't share them; verify that a commit with a fake secret is blocked
+- [x] 6.3 **(chozian)** Review and merge the pull request
+- [x] 6.4 **(chozian)** Run `scripts/setup-hooks.sh` on WSL, and create the private word list there; verify with a throwaway commit that a listed entry is blocked and not shown
+- [x] 6.5 In an agent sandbox, install the hooks if the clone doesn't share them; verify that a commit with a fake secret is blocked
 
 ## Workflow follow-up
 
