@@ -7,10 +7,11 @@ in_repo remote add origin "$tmp/nowhere"
 cp "$repo/scripts/tools.lock" "$tmp/tools.lock"
 cp "$repo/.betterleaks.toml" "$tmp/rules.toml"
 
-# incomplete NAME WANTED_OUTPUT   Checks both hooks' modes, then restores the files.
+modes=(staged push)
+# incomplete NAME WANTED_OUTPUT   Checks the scan modes in $modes, then restores the files.
 incomplete() {
   local mode
-  for mode in staged push; do
+  for mode in "${modes[@]}"; do
     expect "$1 ($mode)" 2 "$2" "$repo/scripts/scan-secrets.sh" "$mode"
     if [[ $output == *"secret found"* || $output != *"could not be completed"* ]]; then
       echo "FAIL $1 ($mode): misleading message"
@@ -75,5 +76,25 @@ if [[ $output == *qzj* ]]; then
   echo "FAIL the short entry was printed"
   failures=$((failures + 1))
 fi
+
+# The real scanner reads the newer commits, then stops at an older one that can't be read.
+# missing_object KIND REVISION WANTED_OUTPUT
+missing_object() {
+  local object
+  new_repo "missing-$1"
+  in_repo remote add origin "$tmp/nowhere"
+  mkdir "$repo/folder"
+  echo old >"$repo/folder/note.txt"
+  commit "$message_marker old"
+  echo new >"$repo/folder/note.txt"
+  commit "$message_marker new"
+  object=$(in_repo rev-parse "$2")
+  rm -f "$repo/.git/objects/${object:0:2}/${object:2}"
+  incomplete "missing $1 in an older commit" "$3"
+}
+modes=(push history)
+missing_object file HEAD~1:folder/note.txt "betterleaks failed with exit code"
+missing_object folder HEAD~1:folder "betterleaks failed with exit code"
+missing_object commit HEAD~1 "Could not read"
 
 finish

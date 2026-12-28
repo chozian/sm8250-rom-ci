@@ -73,6 +73,17 @@ The output never shows the secret or the private word.
 
 If a secret was ever outside your machine, for example in a chat or a log, revoke it too.
 
+### Copies of unstaged changes
+
+If you commit while a tracked file has unstaged changes, prek saves those changes as a patch and prints its path. It restores the changes after the scan, but keeps the patch. An unstaged secret therefore stays there, even after you remove it from the file. Only your user can open the folder, and it is outside the repo.
+
+The folder is `~/.cache/prek/patches`, unless `PREK_HOME` or `XDG_CACHE_HOME` is set. To delete the patches, first check that no commit is running and that your unstaged changes are back in your files. Then run:
+
+```bash
+prek_home=${PREK_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/prek}
+rm -f "$prek_home"/patches/*.patch
+```
+
 ## Exceptions
 
 If the scanner flags something harmless, add a narrow exception to `.betterleaks.toml`, in the same pull request. Name the rule, the file and the value:

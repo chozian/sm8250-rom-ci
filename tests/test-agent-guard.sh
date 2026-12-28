@@ -39,6 +39,18 @@ pids=($!)
   deny 'git -c core.hooksPath=DIR commit -m x'
   deny 'git -c core.hookspath=/dev/null push'
   deny 'git config core.hooksPath /tmp/none'
+  deny 'git config set core.hooksPath /tmp/none'
+  deny 'git config --unset core.hooksPath'
+  deny 'git config unset core.hooksPath'
+  # A read is allowed only when the command does nothing else.
+  deny 'git config --get core.hooksPath; git config core.hooksPath /tmp/none'
+  deny 'git config --get core.hooksPath && make'
+  deny 'git config --get core.hooksPath | cat'
+  deny 'git config --get core.hooksPath > file'
+  deny $'git config --get core.hooksPath\ngit config core.hooksPath /tmp/none'
+  deny $'git config core.hooksPath /tmp/none\ngit config --get core.hooksPath'
+  deny 'git config --get "$(git config core.hooksPath /tmp/none)" core.hooksPath'
+  deny 'git -c core.hooksPath=DIR config --get core.hooksPath'
   deny 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=x make'
   deny 'scripts/prek.sh uninstall'
   deny 'prek uninstall --all'
@@ -76,6 +88,14 @@ pids+=($!)
   allow 'ls -la .git/hooks'
   allow 'cat .git/hooks/pre-commit'
   allow 'scripts/setup-hooks.sh'
+  allow 'git config --get core.hooksPath'
+  allow 'git config get core.hooksPath'
+  allow 'git config --get --show-origin core.hookspath'
+  allow 'git config get --show-origin core.hooksPath'
+  # Take the command from the script's message, so that the two can't drift apart.
+  printed=$(sed -n 's/.*To find the setting, run: \([^"]*\)".*/\1/p' "$root/scripts/setup-hooks.sh")
+  expect "setup-hooks.sh prints a command" 0 "core.hooksPath" echo "$printed"
+  allow "$printed"
   allow 'grep -rn -- --no-verify docs'
   allow 'rm -rf build'
   finish
