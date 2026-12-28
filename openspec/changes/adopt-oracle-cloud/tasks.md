@@ -41,11 +41,11 @@ Tasks marked **(chozian)** need admin access, an approval or knowledge that agen
 ## 6. Merge and roll out
 
 - [x] 6.1 Run the full check; verify that `scripts/lint.sh` and `openspec validate --all` pass
-- [ ] 6.2 With chozian's go-ahead, push the branch and open the pull request; verify that `lint` passes on GitHub and that the diff contains no private data
+- [x] 6.2 With chozian's go-ahead, push the branch and open the pull request; verify that `lint` passes on GitHub and that the diff contains no private data
 - [ ] 6.3 **(chozian)** Review and merge the pull request
 - [ ] 6.4 **(chozian)** Run `scripts/repo-settings.sh --check`, then `--apply`; verify that the check lists only the environment changes, and that apply finishes without an error
 - [ ] 6.5 **(chozian)** Check that the live `aws-build` environment holds no secrets, delete it under **Settings > Environments**, and turn off admin bypass on `oci-build` and `oci-watch`; verify that `--check` exits 0 and prints no note about admin bypass
-- [ ] 6.6 From the sandbox, send a manual start request for `lint.yml` with the agent token; verify that GitHub answers 403. That workflow has no manual trigger, so nothing can start even if the token is too powerful
+- [x] 6.6 From the sandbox, send a manual start request for `lint.yml` with the agent token; verify that GitHub answers 403. That workflow has no manual trigger, so nothing can start even if the token is too powerful
 
 ## Workflow follow-up
 
