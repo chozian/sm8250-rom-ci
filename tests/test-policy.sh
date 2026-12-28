@@ -35,7 +35,7 @@ workflow bad <<<'{on: {push: {}, workflow_dispatch: {}}, permissions: {}, jobs: 
 expect "OIDC with a push trigger" 1 "bad.yml: OIDC" policy
 
 new_repo environment-push
-workflow bad <<<'{on: push, permissions: {}, jobs: {a: {environment: {name: aws-build}}}}'
+workflow bad <<<'{on: push, permissions: {}, jobs: {a: {environment: {name: oci-watch}}}}'
 expect "environment with a push trigger" 1 "bad.yml: OIDC" policy
 
 new_repo write-all
@@ -60,6 +60,13 @@ if [[ $output == *SENSITIVE* ]]; then
   echo "FAIL file content was printed"
   failures=$((failures + 1))
 fi
+
+new_repo state-lock
+cp "$root/.gitignore" "$repo/.gitignore"
+touch "$repo/.terraform.tfstate.lock.info"
+expect "state lock is ignored" 0 "" git -C "$repo" check-ignore .terraform.tfstate.lock.info
+git -C "$repo" add -f .terraform.tfstate.lock.info
+expect "force-added state lock" 1 ".terraform.tfstate.lock.info: forbidden file type" policy
 
 new_repo keys
 touch "$repo/release.PK8" "$repo/app.jks"

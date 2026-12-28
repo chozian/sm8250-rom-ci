@@ -1,4 +1,5 @@
-# OpenTofu: state and plans can contain secrets.
+# Terraform: state, plans and variable files can contain secrets. *.tfstate.* also covers
+# .terraform.tfstate.lock.info, the lock file of a local state.
 .terraform/
 *.tfstate
 *.tfstate.*

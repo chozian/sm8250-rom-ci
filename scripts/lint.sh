@@ -38,6 +38,8 @@ for i in "${!names[@]}"; do
     echo "ok    ${names[$i]}"
     # Show how many commits were scanned.
     [[ ${names[$i]} != secrets ]] || sed 's/^/      /' "$work/secrets.log"
+    # Say so when there was no infrastructure code.
+    [[ ${names[$i]} != infra ]] || sed -n 's/^infra: /      /p' "$work/infra.log"
   else
     echo "FAIL  ${names[$i]}"
     cat "$work/${names[$i]}.log"

@@ -277,12 +277,12 @@ account=$(jq -er .Account "$file") || die "AWS returned no account ID"
 
 echo "Reading. This takes a few minutes." >&2
 # Fall back to the known regions if AWS won't list them. The gap is already recorded.
-known=$(jq -r '.[]' "$repo/infra/account/regions.json")
+known=$(jq -r '.[]' "$repo/config/aws/regions.json")
 file=$work/regions
 if read_aws us-east-1 ec2 describe-regions && regions=$(jq -er '.Regions[].RegionName' "$file"); then
   while IFS= read -r region; do
     grep -qxF "$region" <<<"$known" ||
-      printf 'item\t%s\taccount:region\t%s\tnot in infra/account/regions.json\n' "$region" "$region" >>"$file.items"
+      printf 'item\t%s\taccount:region\t%s\tnot in config/aws/regions.json\n' "$region" "$region" >>"$file.items"
   done <<<"$regions"
 else
   [[ -s $file.items ]] || unread us-east-1 "ec2 describe-regions" "no regions in the answer"
