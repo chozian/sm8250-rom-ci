@@ -42,6 +42,11 @@ rules='
   # Check the command, then each quoted text in it, because `bash -c "..."` runs one.
   def texts: ., ([match(quoted; "g").string | select(test("^[\"\u0027]")) | .[1:-1] | select(test("\\s"))][] | texts);
 
+  # Only reads core.hooksPath, as setup-hooks.sh suggests, and does nothing else.
+  # \A and \z match the whole command, because ^ and $ also match at a line break.
+  def reads_hooks_path:
+    test("\\Agit[ \t]+config[ \t]+(--show-origin[ \t]+--get|--get([ \t]+--show-origin)?|get([ \t]+--show-origin)?)[ \t]+core\\.hookspath\\s*\\z"; "i");
+
   .tool_input.command
   | if type != "string" then error("no command") else . end
   | gsub("[\"\u0027\\\\]"; "") as $flat
@@ -54,7 +59,7 @@ rules='
       then "this variable turns the Git hooks off."
     elif ($git or ($flat | test("(^|[^\\w])export\\s"))) and ($flat | test("(^|[^\\w])SKIP="))
       then "SKIP turns the Git hooks off."
-    elif ($git or ($flat | test("GIT_CONFIG"))) and ($flat | test("core\\.hookspath"; "i"))
+    elif ($git or ($flat | test("GIT_CONFIG"))) and ($flat | test("core\\.hookspath"; "i")) and (reads_hooks_path | not)
       then "core.hooksPath redirects the Git hooks."
     elif $flat | test("(prek|prek\\.sh|pre-commit|pre_commit)\\s([^;&|\n]*\\s)?uninstall")
       then "this removes the Git hooks."

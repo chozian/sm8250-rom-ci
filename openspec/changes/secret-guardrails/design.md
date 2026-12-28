@@ -23,6 +23,7 @@ See proposal.md for motivation. All facts were checked on 2026-12-24 with the pi
 - **Verified:** with Git 2.98.0, a normal install puts the hooks in the Git config instead of in hook files. Git 2.47.3 ignores them there, so a commit with a secret succeeds. With `--git-dir`, prek writes hook files, which both versions run.
 - **Verified:** if `core.hooksPath` is set, `prek install` writes to that directory. An existing hook is kept and still runs.
 - **Verified:** hooks from `prek util init-template-dir` run in every new repo, and pass when a repo has no hook config unless `--no-allow-missing-config` is set.
+- **Verified:** prek saves unstaged changes to tracked files as a patch, and then runs the `pre-commit` hook. It restores the changes afterwards, but keeps the patch file. The folder is `$PREK_HOME/patches` if that variable is set, then `$XDG_CACHE_HOME/prek/patches`, and otherwise `~/.cache/prek/patches`. prek prints the full path during the commit.
 
 **Environment**
 
@@ -106,6 +107,8 @@ Both downloads matched these hashes. The URLs are `https://github.com/j178/prek/
 
 **9. Agent guard.** `.claude/settings.json` registers `scripts/agent-guard.sh` as a `PreToolUse` hook for the Bash tool. The script reads the command and blocks it on a match, on unreadable input and when `jq` is missing. The entry sets `"onFailure": "block"`, so a missing or crashing script, or a timeout, also blocks. It covers grouped options such as `-nm` and `-anm`, and `PREK_ALLOW_NO_CONFIG`. It matches text and doesn't parse the shell, so it can block a harmless command that only mentions one of these options, for example in a commit message. `git commit -F FILE` avoids that.
 
+Reading the setting with `git config --get core.hooksPath` or `git config get core.hooksPath` is allowed, also with `--show-origin`, because `setup-hooks.sh` tells people to run it. The exception covers only a command that contains nothing except that one read. The guard still blocks a read that is joined with another command.
+
 Deny rules in the same settings file would need less code, but they match command patterns and would miss forms such as `git -C DIR commit -n`.
 
 **10. `lint` scans the full history.** This needs `fetch-depth: 0`. Scanning only the pull request's commits would need event data that doesn't exist locally, and `lint` must give the same result in both places. A pull request can change the rules it is checked with. That is accepted, because the check exists to catch accidents and the change is visible in the diff.
@@ -118,6 +121,7 @@ Deny rules in the same settings file would need less code, but they match comman
 - [The scanner flags something harmless] → Add a narrow exception to `.betterleaks.toml` in the same pull request.
 - [Older branches don't have `scripts/prek.sh`, so commits on them fail after setup] → This is the fail-closed behavior. Rebase the branch on `main`. `docs/secrets.md` explains the message.
 - [If an agent switches to a branch without `scripts/agent-guard.sh` during a session, all its shell commands are blocked] → Fail closed is intended. chozian switches the branch back, or the agent uses a separate worktree for old branches.
+- [An unstaged secret stays in prek's patch folder after a commit] → The folder is outside the repo and only its owner can open it. `docs/secrets.md` gives its location and explains how to clear it.
 - [Pinned tools run only on Linux x86_64] → This matches `lint`. Contributors on other systems rely on `lint` and push protection.
 
 ## Migration Plan

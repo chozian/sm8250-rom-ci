@@ -41,7 +41,7 @@ A push SHALL fail when any commit it would publish contains a secret in its cont
 - **THEN** the push fails
 
 ### Requirement: Private words
-Commits and pushes SHALL also fail when their file content or commit messages contain an entry from an optional list kept outside the repository. Upper and lower case SHALL be treated as equal, and the commit's author details SHALL NOT be checked. No message SHALL show an entry.
+Commits and pushes SHALL also fail when their file content contains an entry from an optional list kept outside the repository. Pushes SHALL also fail when a commit message contains one. Upper and lower case SHALL be treated as equal, and the commit's author details SHALL NOT be checked. No message SHALL show an entry.
 
 #### Scenario: Private word in a file
 - **WHEN** a developer commits a file that contains a listed entry in different upper or lower case
