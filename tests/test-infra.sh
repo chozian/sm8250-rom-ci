@@ -133,6 +133,43 @@ echo '# No providers.' >"$repo/infra/module/.terraform.lock.hcl"
 echo '{}' >"$repo/infra/module/a.tfvars.json"
 expect "mock, variable and lock files are allowed" 0 "2 passed, 0 failed" infra
 
+# Types that store a secret in the state. The provider isn't needed, because this check runs first.
+secret_type() { # FILE CONTENT WANTED_TYPE
+  new_repo "secret-$((++cases))"
+  printf '%s\n' "$2" >"$repo/infra/module/$1"
+  expect "secret in the state: $2" 1 "infra/module/$1: $3" infra
+}
+cases=0
+for type in oci_identity_api_key oci_identity_auth_token oci_identity_customer_secret_key \
+  oci_identity_smtp_credential oci_identity_db_credential oci_identity_ui_password \
+  oci_identity_domains_{,my_}{api_key,auth_token,customer_secret_key,smtp_credential,user_db_credential,oauth2client_credential} \
+  oci_identity_domains_app oci_vault_secret oci_objectstorage_preauthrequest tls_private_key random_password; do
+  secret_type a.tf "resource \"$type\" \"a\" {}" "$type"
+done
+for type in oci_identity_domains_app oci_identity_domains_apps oci_secrets_secretbundle oci_vault_secret; do
+  secret_type a.tf "data \"$type\" \"a\" {}" "$type"
+done
+secret_type a.tf '  resource   tls_private_key a {}' tls_private_key
+secret_type a.tf.json '{"resource": {"oci_identity_api_key": {"a": {}}}}' oci_identity_api_key
+secret_type a.tf.json '[{"data": [{"oci_identity_domains_app": {"a": {}}}]}]' oci_identity_domains_app
+secret_type a.tf.json '{"resource": ' "can't be read"
+
+# Similar names pass this check. They fail later, because no provider offers them here.
+new_repo similar-types
+cat >"$repo/infra/module/a.tf" <<'TF'
+# resource "random_password" "a" {}
+resource "oci_identity_domains_app_role" "a" {}
+data "oci_vault_secrets" "a" {}
+output "tls_private_key" { value = "resource random_password" }
+TF
+echo '{"resource": {"oci_identity_domains_app_role": {"b": {}}}, "output": {"random_password": {"value": 1}}}' \
+  >"$repo/infra/module/b.tf.json"
+expect "similar names pass the secret check" 1 "== module: FAIL" infra
+expect "similar names aren't reported" 1 "" grep "store a secret" <<<"$output"
+
+# This repo is public, so private values must not get a default.
+expect "no input of infra/tenancy has a default" 1 "" grep -nE '^ *default' "$root/infra/tenancy/variables.tf"
+
 # Links to code that is valid, so that only the link itself can fail.
 new_repo target
 target=$repo/infra

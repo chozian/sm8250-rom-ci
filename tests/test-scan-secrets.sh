@@ -96,6 +96,50 @@ pids+=($!)
 ) &
 pids+=($!)
 
+(
+  new_repo state
+  # state_with VALUE   A state as Terraform prints it, with VALUE as an attribute.
+  state_with() {
+    # From a pipe, because a command line can't hold the large value.
+    printf '%s' "$1" | jq -Rs --arg tenancy "$tenancy_ocid" --arg user "$user_ocid" '. as $value | {
+      version: 4, terraform_version: "1.17.3", serial: 3, lineage: "fake", outputs: {},
+      resources: [{mode: "managed", type: "oci_budget_budget", name: "a", instances: [{
+        attributes: {compartment_id: $tenancy, created_by: $user, display_name: $value}}]}]}'
+  }
+  # shellcheck disable=SC2329 # called through expect
+  scan_state() { printf '%s' "$1" | "$repo/scripts/scan-secrets.sh" state; }
+  # A state is private, so its values must not be printed or left behind, even when it is clean.
+  export TMPDIR=$tmp/state-tmp
+  mkdir "$TMPDIR"
+
+  expect "state with only OCIDs" 0 "no secrets in the state" scan_state "$(state_with plain)"
+  no_private_data "state with only OCIDs"
+  mkdir -p "${words_file%/*}"
+  echo "$word" >"$words_file"
+  expect "private words aren't checked in a state" 0 "no secrets in the state" scan_state "$(state_with "$word")"
+  expect "client secret in a state" 1 "rule oci-idcs-client-secret" scan_state "$(state_with "$client_secret")"
+  no_private_data "client secret in a state"
+  expect "private key in a state" 1 "rule private-key" scan_state "$(state_with "$private_key")"
+  no_private_data "private key in a state"
+  # More than a pipe holds, with the secret at the end.
+  large=$(state_with "$(printf 'filler %s ' {1..30000})$client_secret")
+  expect "client secret in a large state" 1 "rule oci-idcs-client-secret" scan_state "$large"
+  no_private_data "client secret in a large state"
+
+  unreadable="the input is empty or isn't a Terraform state"
+  expect "empty state" 2 "$unreadable" scan_state ""
+  expect "state that isn't JSON" 2 "$unreadable" scan_state "Error: no session"
+  expect "state that was cut off" 2 "$unreadable" scan_state "$(state_with plain | head -n -3)"
+  expect "JSON that isn't a state" 2 "$unreadable" scan_state '{"message": "NotAuthenticated"}'
+  sed -i 's/oci-idcs-client-secret/renamed/' "$repo/.betterleaks.toml"
+  expect "invalid rules with a state" 2 "could not be completed" scan_state "$(state_with plain)"
+  echo 'broken' >"$repo/.betterleaks.toml"
+  expect "failed scanner with a state" 2 "could not be completed" scan_state "$(state_with plain)"
+  expect "no files are left behind" 0 "" test -z "$(ls -A "$TMPDIR")"
+  finish
+) &
+pids+=($!)
+
 for pid in "${pids[@]}"; do
   wait "$pid" || failures=$((failures + 1))
 done

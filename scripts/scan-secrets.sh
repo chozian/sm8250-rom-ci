@@ -3,6 +3,7 @@
 # Usage: scan-secrets.sh staged    content about to be committed (pre-commit hook)
 #        scan-secrets.sh push      every commit that the remote doesn't have (pre-push hook)
 #        scan-secrets.sh history   every commit reachable from HEAD (lint)
+#        scan-secrets.sh state     the stored state: terraform state pull | scan-secrets.sh state
 # Exit codes: 0 clean, 1 something was found, 2 the scan could not be completed.
 # Output never contains a secret, a private word, an email address or a commit message.
 set -euo pipefail
@@ -32,13 +33,13 @@ report() { echo "secrets: $1" >&2; found=1; }
 # Control characters in a file name could garble the terminal.
 clean() { printf '%s' "${1//[[:cntrl:]]/?}"; }
 
-# scan LABEL DIR SCANNER_ARGS...   Runs in DIR. Writes the findings to $work/LABEL.json.
+# scan LABEL DIR SCANNER_ARGS...   Runs in DIR. Writes the findings, without the secrets, to $work/LABEL.json.
 scan() {
   local label=$1 dir=$2 status=0
   shift 2
   (cd "$dir" && exec "$work/bin/betterleaks" "$@" --config "$repo/$rules" --gitleaks-ignore-path "$repo" \
     --ignore-gitleaks-allow --redact --exit-code 3 --no-banner --no-color \
-    --report-format json --report-path "$work/$label.json") </dev/null >"$work/$label.log" 2>&1 || status=$?
+    --report-format json --report-path "$work/$label.json") >"$work/$label.log" 2>&1 || status=$?
   case $status in
     0) echo '[]' >"$work/$label.json" ;;
     3)
@@ -219,21 +220,43 @@ scan_push() {
   fi
 }
 
+# Only memory and pipes may hold the state, so don't use <<< with it: Bash can write that to a file.
+read_state() {
+  [[ ! -t 0 ]] || die "no state was given. Run: terraform state pull | scripts/scan-secrets.sh state"
+  state=$(cat)
+  printf '%s' "$state" |
+    jq -es 'length == 1 and (.[0] | type == "object" and has("version") and (.resources | type == "array"))' \
+      >/dev/null 2>&1 || die "the input is empty or isn't a Terraform state"
+}
+
+scan_state() {
+  local line rule
+  # Every state contains the OCID of the tenancy. It is private, but not a secret.
+  printf '%s' "$state" | scan state "$repo" stdin --disable-rule oci-tenancy-or-user-ocid
+  read_report state '.StartLine, .RuleID'
+  while IFS=$'\t' read -r line rule; do
+    report "state, line $line: secret found by rule $rule"
+  done <"$work/findings"
+}
+
 case $mode in
-  staged | push | history) ;;
+  staged | push | history | state) ;;
   *)
     finished=1
-    echo "usage: scan-secrets.sh staged|push|history" >&2
+    echo "usage: scan-secrets.sh staged|push|history|state" >&2
     exit 2
     ;;
 esac
 if [[ $mode == history && $(git rev-parse --is-shallow-repository) != false ]]; then
   die "this clone doesn't have the full history. Run: git fetch --unshallow"
 fi
+[[ $mode != state ]] || read_state
+exec </dev/null
 prepare_scanner
 : >"$work/words"
-# lint must give the same result everywhere, so it ignores the private list.
-[[ $mode == history ]] || prepare_words
+# lint must give the same result everywhere, so it ignores the private list. A state holds private
+# values, such as the alert address, by design.
+[[ $mode == history || $mode == state ]] || prepare_words
 
 count=0
 case $mode in
@@ -243,9 +266,18 @@ case $mode in
     scan_commits HEAD
     [[ $count -gt 0 ]] || die "there are no commits to scan"
     ;;
+  state) scan_state ;;
 esac
 
 finished=1
+if [[ $mode == state ]]; then
+  if [[ $found -eq 1 ]]; then
+    echo "secrets: the stored state contains a secret. See docs/oracle-tenancy.md for what to do next." >&2
+    exit 1
+  fi
+  echo "no secrets in the state"
+  exit 0
+fi
 if [[ $found -eq 1 ]]; then
   echo "secrets: blocked. See docs/secrets.md for what to do next." >&2
   if [[ $mode == push ]]; then

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Check the format of infra/, then validate and test each module in it.
 # Passes when the repo has no Terraform code. Fails on code anywhere that these checks don't cover,
-# on code with a file name that Terraform ignores or doesn't validate, and on symbolic links in infra/.
+# on code with a file name that Terraform ignores or doesn't validate, on symbolic links in infra/,
+# and on types that store a secret in the state.
 # Works for any cloud, and needs no credentials. Terraform gets only the variables listed below,
 # so credentials in the environment don't reach a provider.
-# Usage: check-infra.sh [REPO_DIR]   (needs git, and terraform on PATH)
+# Usage: check-infra.sh [REPO_DIR]   (needs git and jq, and terraform on PATH)
 set -euo pipefail
 
 if ! command -v terraform >/dev/null; then
@@ -63,6 +64,47 @@ misplaced=$(grep -vE '^infra/[^./][^/]*/([^/]+|tests/[^/]+\.tftest\.(hcl|json))$
 if [[ -n $misplaced ]]; then
   echo "infra: code belongs in infra/<module>/, and its tests there or in infra/<module>/tests/. Move:" >&2
   echo "$misplaced" >&2
+  exit 1
+fi
+
+# Terraform doesn't encrypt the state, so a secret in it could leak. These resources and data
+# sources put one there. The list can't be complete: extend it when a new service needs it, and
+# scan the state after each apply with "scan-secrets.sh state".
+secret_types=(
+  'oci_identity_(domains_(my_)?)?(api_key|auth_token|customer_secret_key|smtp_credential)s?'
+  'oci_identity_(domains_(my_)?user_)?db_credentials?'
+  'oci_identity_domains_(my_)?oauth2client_credentials?'
+  'oci_identity_domains_apps?'
+  oci_identity_ui_password
+  oci_vault_secret
+  oci_secrets_secretbundle
+  oci_objectstorage_preauthrequest
+  tls_private_key
+  random_password
+)
+secret_pattern=$(IFS='|'; echo "${secret_types[*]}")
+storing=
+while IFS= read -r file; do
+  case $file in
+    *.tf)
+      # Terraform also accepts these names without quotes.
+      types=$(sed -nE "s/^[[:space:]]*(resource|data)[[:space:]]*[[:space:]\"]($secret_pattern)[[:space:]\"].*/\2/p" "$file")
+      ;;
+    *.tf.json)
+      types=$(jq -r --arg types "^($secret_pattern)$" '
+        def items: if type == "array" then .[] else . end;
+        items | objects | .resource, .data | items | objects | keys[] | select(test($types))' "$file") || {
+        echo "infra: $file: can't be read as JSON" >&2
+        exit 1
+      }
+      ;;
+    *) continue ;; # Tests only mock these types.
+  esac
+  [[ -z $types ]] || storing+=$(sort -u <<<"$types" | sed "s|^|$file: |")$'\n'
+done <<<"$code"
+if [[ -n $storing ]]; then
+  echo "infra: these types store a secret in the state. Create the secret by hand instead:" >&2
+  printf '%s' "$storing" >&2
   exit 1
 fi
 

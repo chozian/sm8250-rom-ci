@@ -66,6 +66,8 @@ scripts/scan-secrets.sh history
 
 The output never shows the secret or the private word.
 
+A fourth mode, `state`, scans the Terraform state. See [oracle-tenancy.md](oracle-tenancy.md#10-later-changes).
+
 - **Found at commit:** remove the secret from the file, stage the file and commit again.
 - **Found at push:** the secret is in an earlier commit, so a new commit that deletes it doesn't help. Rewrite the unpushed commits, for example with `git rebase -i`. If the commit is on another local branch, fix or delete that branch.
 - **Scan not completed:** fix the cause in the message. After a change to `scripts/tools.lock`, the first run needs network access.

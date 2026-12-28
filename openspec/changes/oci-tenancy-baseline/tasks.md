@@ -6,7 +6,7 @@ Groups 1 and 2 need no code and can start now. Group 3 starts after `secret-guar
 
 ## 1. Inventory and sign-in
 
-- [ ] 1.1 Write `docs/oracle-tenancy.md` for groups 1 and 2: read-only inventory commands, factors, emergency administrator, sign-on policy, sessions, credential review, Cloud Guard, quota check and lockout recovery; verify each console path, command and price against Oracle's current documentation
+- [x] 1.1 Write `docs/oracle-tenancy.md` for groups 1 and 2: read-only inventory commands, factors, emergency administrator, sign-on policy, sessions, credential review, Cloud Guard, quota check and lockout recovery; verify each console path, command and price against Oracle's current documentation
 - [ ] 1.2 **(chozian)** Save an inventory outside the repo: all resources, each existing VM's settings and disks, users, groups, policies, credentials, subscribed regions and recent costs; verify that every existing VM is in it and that only the home region is subscribed
 - [ ] 1.3 **(chozian)** Check the contact, payment and security notification addresses; verify that each one is current
 - [ ] 1.4 **(chozian)** Register at least two factors for the daily administrator, trying a security key first; verify a separate sign-in with each factor
@@ -25,17 +25,17 @@ Groups 1 and 2 need no code and can start now. Group 3 starts after `secret-guar
 
 ## 3. Repo work
 
-- [ ] 3.1 Create `infra/tenancy` with the provider, its lock file, both compartments, the bucket, the lifecycle rule and its IAM policy; verify with mocked tests that the bucket is private and versioned, that only previous versions expire and not before 90 days, and that the policy covers only `rom/state`
-- [ ] 3.2 Add budgets for the tenancy and for `rom`, each with an actual and a forecast alert; verify with mocked tests that both targets are right, and that the limits and address have no default value
-- [ ] 3.3 Add the notification topic, email subscription and event rule for Cloud Guard findings; verify with a mocked test that the rule matches detected problems and sends them to the topic
+- [x] 3.1 Create `infra/tenancy` with the provider, its lock file, both compartments, the bucket, the lifecycle rule and its IAM policy; verify with mocked tests that the bucket is private and versioned, that only previous versions expire and not before 90 days, and that the policy covers only `rom/state`
+- [x] 3.2 Add budgets for the tenancy and for `rom`, each with an actual and a forecast alert; verify with mocked tests that both targets are right, and that the limits and address have no default value
+- [x] 3.3 Add the notification topic, email subscription and event rule for Cloud Guard findings; verify with a mocked test that the rule matches detected problems and sends them to the topic
 - [ ] 3.4 Add the caps from design decision 11 with the names from task 2.3, including the E5 limit of 16 cores and 64 GB; verify with tests that a cap on a whole family, on A1 or on the free micro type fails, and that an E5 limit other than 16 cores and 64 GB fails, then have chozian compare the list with the private inventory
-- [ ] 3.5 Add the `oci` backend for a signed-in session, without the namespace; verify that `terraform init` without the private file fails and names the missing namespace
-- [ ] 3.6 Reject the types in design decision 9 in `scripts/check-infra.sh`; verify in `tests/test-infra.sh` a listed resource, a listed data source, a `.tf.json` file, and that similar names such as `oci_identity_domains_app_role` pass
-- [ ] 3.7 Prove that `lint` can't use a real Oracle sign-in; verify with a fake `~/.oci/config` in a throwaway container that the checks on `infra/tenancy` never open it, and that an unmocked plan does, so the method is known to work
-- [ ] 3.8 Add the `state` mode to `scripts/scan-secrets.sh`; verify in `tests/test-scan-secrets.sh` that a state with only OCIDs passes, that a fake client secret fails without being shown, and that empty input, invalid JSON and a failed scanner each fail
-- [ ] 3.9 Add the `terraform` entry to `.github/dependabot.yml`; verify the file against the published Dependabot schema
-- [ ] 3.10 Add the first run, daily changes, state recovery, stuck locks and the separate clone to `docs/oracle-tenancy.md`, and link it from `README.md`; verify the first run and the recovery steps with a throwaway module and local files where possible, and mark the steps that only chozian can test
-- [ ] 3.11 Update the disk space in the Lint section of `docs/repo-settings.md`; verify by measuring a run with an empty cache
+- [x] 3.5 Add the `oci` backend for a signed-in session, without the namespace; verify that `terraform init` without the private file fails and names the missing namespace
+- [x] 3.6 Reject the types in design decision 9 in `scripts/check-infra.sh`; verify in `tests/test-infra.sh` a listed resource, a listed data source, a `.tf.json` file, and that similar names such as `oci_identity_domains_app_role` pass
+- [x] 3.7 Prove that `lint` can't use a real Oracle sign-in; verify with a fake `~/.oci/config` in a throwaway container that the checks on `infra/tenancy` never open it, and that an unmocked plan does, so the method is known to work
+- [x] 3.8 Add the `state` mode to `scripts/scan-secrets.sh`; verify in `tests/test-scan-secrets.sh` that a state with only OCIDs passes, that a fake client secret fails without being shown, and that empty input, invalid JSON and a failed scanner each fail
+- [x] 3.9 Add the `terraform` entry to `.github/dependabot.yml`; verify the file against the published Dependabot schema
+- [x] 3.10 Add the first run, daily changes, state recovery, stuck locks and the separate clone to `docs/oracle-tenancy.md`, and link it from `README.md`; verify the first run and the recovery steps with a throwaway module and local files where possible, and mark the steps that only chozian can test
+- [x] 3.11 Update the disk space in the Lint section of `docs/repo-settings.md`; verify by measuring a run with an empty cache
 - [ ] 3.12 Run the full check, then open the pull request with chozian's go-ahead; verify that `scripts/lint.sh` and `openspec validate --all` pass, that `lint` passes on GitHub, and that the diff contains no private data
 - [ ] 3.13 **(chozian)** Review and merge the pull request
 
