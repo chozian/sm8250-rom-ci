@@ -66,15 +66,23 @@ Existing tags SHALL NOT be movable or deletable, and published releases SHALL be
 - **THEN** GitHub rejects the change
 
 ### Requirement: Gated environments
-The `aws-build` and `release` environments SHALL each require approval from chozian and SHALL accept only jobs running from `main`.
+The `oci-build` and `release` environments SHALL each require approval from chozian. The `oci-watch` environment SHALL require no approval, so that follow-up jobs can continue a run that chozian started. All three SHALL accept only jobs running from `main`.
 
 #### Scenario: Job from main
-- **WHEN** a job on `main` references either environment
+- **WHEN** a job on `main` references `oci-build` or `release`
 - **THEN** it waits for chozian's approval, even if chozian started it
 
+#### Scenario: Follow-up job from main
+- **WHEN** a job on `main` references `oci-watch`
+- **THEN** it starts without waiting for approval
+
 #### Scenario: Job from another branch
-- **WHEN** a job on any other branch or tag references either environment
+- **WHEN** a job on any other branch or tag references any of the three environments
 - **THEN** GitHub refuses to run the job
+
+#### Scenario: Reviewer is removed by hand
+- **WHEN** the live `oci-build` environment no longer requires approval
+- **THEN** the settings check reports drift and exits 1
 
 ### Requirement: Restricted Actions policy
 GitHub Actions SHALL run only GitHub-owned or explicitly allowlisted actions pinned to a full commit SHA, SHALL give workflows a read-only token by default, and SHALL require approval for every outside contributor's workflow run.

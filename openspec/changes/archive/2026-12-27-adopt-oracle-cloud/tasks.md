@@ -65,8 +65,8 @@ Tasks marked **(chozian)** need admin access, an approval or knowledge that agen
 - [x] 7.14 Run the full check again; verify that `scripts/lint.sh` and `openspec validate --all` pass
 - [x] 7.15 Add the `TF_CLI_CONFIG_FILE` exception to the credential rule in the Lint section of `docs/repo-settings.md`; verify that it matches the script and design decision 5
 - [x] 7.16 Run the full check again; verify that `scripts/lint.sh` and `openspec validate --all` pass
-- [ ] 7.17 With chozian's go-ahead, push the branch and open the pull request; verify that `lint` passes on GitHub and that the diff contains no private data
-- [ ] 7.18 **(chozian)** Review and merge the pull request
+- [x] 7.17 With chozian's go-ahead, push the branch and open the pull request; verify that `lint` passes on GitHub and that the diff contains no private data
+- [x] 7.18 **(chozian)** Review and merge the pull request
 
 ## Workflow follow-up
 
