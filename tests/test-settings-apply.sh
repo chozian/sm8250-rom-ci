@@ -12,6 +12,11 @@ edit '.repo.permissions.admin = true'
 expect "first apply" 0 "Applied" "$settings" --apply
 expect_writes "first apply writes" yes
 expect "check after apply" 0 "In sync." "$settings"
+expect "environments" 0 "oci-build oci-watch release" jq -r '.environments | keys | join(" ")' "$FAKE_STATE"
+expect "environments with a reviewer" 0 "oci-build release" \
+  jq -r '[.environments | to_entries[] | select(.value.reviewers != []) | .key] | sort | join(" ")' "$FAKE_STATE"
+expect "every environment allows only main" 0 '["main"]' \
+  jq -c '[.environments[].policies | map(.name) | join(" ")] | unique' "$FAKE_STATE"
 expect "second apply" 0 "Applied" "$settings" --apply
 expect_writes "second apply is a no-op" no
 

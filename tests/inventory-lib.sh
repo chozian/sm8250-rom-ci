@@ -18,12 +18,9 @@ answer us-east-1.iam.list-roles <<<'{"Roles": [
   {"Path": "/aws-service-role/support.amazonaws.com/", "RoleName": "AWSServiceRoleForSupport"},
   {"Path": "/aws-reserved/sso.amazonaws.com/us-east-2/", "RoleName": "AWSReservedSSO_AdministratorAccess_1"}]}'
 answer us-east-1.organizations.list-accounts <<<'{"Accounts": [{"Id": "111122223333"}]}'
-answer us-east-1.s3api.list-buckets <<<'{"Buckets": [{"Name": "sm8250-rom-ci-state", "BucketRegion": "us-east-2"}]}'
-answer us-east-2.kms.list-aliases <<<'{"Aliases": [
-  {"AliasName": "alias/aws/ebs", "TargetKeyId": "k1"}, {"AliasName": "alias/sm8250-rom-ci-state", "TargetKeyId": "k2"}]}'
-answer us-east-2.kms.list-keys <<<'{"Keys": [{"KeyId": "k1"}, {"KeyId": "k2"}]}'
+answer us-east-2.kms.list-aliases <<<'{"Aliases": [{"AliasName": "alias/aws/ebs", "TargetKeyId": "k1"}]}'
+answer us-east-2.kms.list-keys <<<'{"Keys": [{"KeyId": "k1"}]}'
 answer us-east-2.kms.describe-key.k1 <<<'{"KeyMetadata": {"KeyId": "k1", "KeyManager": "AWS", "KeyState": "Enabled"}}'
-answer us-east-2.kms.describe-key.k2 <<<'{"KeyMetadata": {"KeyId": "k2", "KeyManager": "CUSTOMER", "KeyState": "Enabled"}}'
 answer us-east-1.ce.get-cost-and-usage <<<'{"ResultsByTime": [{"Groups": [
   {"Keys": ["EC2 - Other"], "Metrics": {"UnblendedCost": {"Amount": "2.5"}}},
   {"Keys": ["AWS Backup"], "Metrics": {"UnblendedCost": {"Amount": "0"}}}]}]}'

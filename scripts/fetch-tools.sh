@@ -38,9 +38,9 @@ fetch() {
     echo "error: SHA-256 mismatch for $name $version" >&2
     return 1
   fi
-  if [[ $url == *.tar.gz ]]; then
+  if [[ $url == *.tar.gz || $url == *.zip ]]; then
     unpack=$(mktemp -d "$dest/.unpack.XXXXXX")
-    tar -xzf "$file" -C "$unpack"
+    if [[ $url == *.zip ]]; then unzip -q "$file" -d "$unpack"; else tar -xzf "$file" -C "$unpack"; fi
     find "$unpack" -type f -name "$name" -exec install -m 0755 {} "$dest/$name" \;
     rm -rf "$unpack"
   else

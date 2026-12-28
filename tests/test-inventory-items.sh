@@ -124,4 +124,14 @@ expect "all items kept" 0 "Kept items: 7" inventory --keep "$tmp/marks.tsv"
 sed -i '/vol-1/s/^keep/delete/' "$tmp/marks.tsv"
 expect "item marked delete still exists" 1 "Unexpected items: 1" inventory --keep "$tmp/marks.tsv"
 
+# Names from the deleted infrastructure code get no special treatment.
+account old-project-items
+answer us-east-1.s3api.list-buckets <<<'{"Buckets": [{"Name": "sm8250-rom-ci-state", "BucketRegion": "us-east-2"}]}'
+answer us-east-2.kms.list-aliases <<<'{"Aliases": [{"AliasName": "alias/sm8250-rom-ci-state", "TargetKeyId": "k2"}]}'
+answer us-east-2.kms.list-keys <<<'{"Keys": [{"KeyId": "k2"}]}'
+answer us-east-2.kms.describe-key.k2 <<<'{"KeyMetadata": {"KeyId": "k2", "KeyManager": "CUSTOMER", "KeyState": "Enabled"}}'
+expect "old state bucket is unexpected" 1 "us-east-2 s3:bucket sm8250-rom-ci-state" inventory
+expect "old state key is unexpected" 1 "us-east-2 kms:key alias/sm8250-rom-ci-state Enabled" inventory
+expect "nothing else is unexpected" 1 "Unexpected items: 2" inventory
+
 finish

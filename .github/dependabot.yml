@@ -9,14 +9,3 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-  - package-ecosystem: opentofu
-    directories:
-      - /infra/bootstrap
-      - /infra/account
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    groups:
-      providers:
-        patterns: ["*"]
