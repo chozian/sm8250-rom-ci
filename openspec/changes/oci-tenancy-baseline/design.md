@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for motivation. This change builds on two that aren't implemented yet: `secret-guardrails` (scan script and rules) and `adopt-oracle-cloud` (Terraform in `lint`, and an empty `infra/`).
+See proposal.md for motivation. This change builds on two earlier ones: `secret-guardrails` (scan script and rules) and `adopt-oracle-cloud` (Terraform in `lint`, and no `infra/` directory).
 
 Facts, checked on 2026-12-24 unless noted:
 
