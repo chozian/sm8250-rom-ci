@@ -53,8 +53,8 @@ Tasks marked **(chozian)** need knowledge, access or approval that agents don't 
 - [x] 7.3 Describe prek's patch folder in `docs/secrets.md`, and how to clear it. Verify the path and the command after a commit with unstaged changes
 - [x] 7.4 Run the full check. Verify that `scripts/lint.sh` and `openspec validate --all` pass
 - [x] 7.5 Make the cleanup steps in `docs/secrets.md` work when `PREK_HOME` or `XDG_CACHE_HOME` moves the patch folder. Verify the path and the command for all three locations, and that `scripts/lint.sh` and `openspec validate --all` pass
-- [ ] 7.6 With chozian's go-ahead, open a pull request. Verify that `lint` passes on GitHub
-- [ ] 7.7 **(chozian)** Review and merge the pull request
+- [x] 7.6 With chozian's go-ahead, open a pull request. Verify that `lint` passes on GitHub
+- [x] 7.7 **(chozian)** Review and merge the pull request
 
 ## Workflow follow-up
 
