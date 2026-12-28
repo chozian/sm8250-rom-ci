@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Infrastructure code checks
-The `lint` check SHALL fail when infrastructure code is badly formatted, is invalid, or breaks a tested rule. It SHALL need no cloud credentials, SHALL hide any that exist from the code it checks, and SHALL contact no cloud account.
+The `lint` check SHALL fail when infrastructure code is badly formatted, is invalid, breaks a tested rule, or is in a place or under a file name where it wouldn't be checked. It SHALL need no cloud credentials, SHALL hide any that exist from the code it checks, except a password in a proxy address and tokens in the file that `TF_CLI_CONFIG_FILE` names, and SHALL contact no cloud account.
 
 #### Scenario: Tested rule is broken
 - **WHEN** a pull request changes infrastructure code so that one of its tests fails
@@ -14,8 +14,20 @@ The `lint` check SHALL fail when infrastructure code is badly formatted, is inva
 - **THEN** `lint` fails without running the provider
 
 #### Scenario: Credentials exist on the machine
-- **WHEN** a developer who is signed in to a cloud account runs the checks
-- **THEN** the provider receives none of the credential settings from the developer's environment
+- **WHEN** a developer whose environment variables hold credentials for any cloud or other service runs the checks
+- **THEN** the provider receives none of those variables, except the proxy settings that downloads need
+
+#### Scenario: Code outside a module directory
+- **WHEN** Terraform code is outside `infra/`, directly in it, or nested deeper than a module's own directory and its `tests/`
+- **THEN** `lint` fails and names the file
+
+#### Scenario: File name that isn't checked
+- **WHEN** an infrastructure code file, not a backup copy such as `main.tf~`, has a name that Terraform ignores or `lint` doesn't validate, such as `.main.tf`, `MAIN.TF`, `main.tofu`, `rules.tftest.txt` or `list.tfquery.hcl`
+- **THEN** `lint` fails and names the file
+
+#### Scenario: Symbolic link in the infrastructure directory
+- **WHEN** `infra/` is a symbolic link or contains one
+- **THEN** `lint` fails and names the link
 
 #### Scenario: No infrastructure code
 - **WHEN** the repository contains no infrastructure code

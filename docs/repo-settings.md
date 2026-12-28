@@ -79,6 +79,14 @@ With this token, the drift check works in full and can exit 0. `--apply` exits 2
 scripts/lint.sh
 ```
 
-This runs the same checks as the `lint` workflow. It needs Linux x86_64, `curl`, `git`, `jq`, `unzip`, Python 3 and about 800 MB of free disk space, most of it only while it runs. It needs no cloud credentials, and hides AWS and Oracle credentials from the infrastructure code it checks. The linters and Terraform are downloaded and verified against `scripts/tools.lock`. Dependabot doesn't update that file, so update versions, URLs and hashes there by hand.
+This runs the same checks as the `lint` workflow. It needs Linux x86_64, `curl`, `git`, `jq`, `unzip`, Python 3 and about 800 MB of free disk space, most of it only while it runs. The linters and Terraform are downloaded and verified against `scripts/tools.lock`. Dependabot doesn't update that file, so update versions, URLs and hashes there by hand.
+
+Terraform code belongs in `infra/<module>/`. Its test files (`*.tftest.hcl`) go there too, or in `infra/<module>/tests/`. Code anywhere else in the repo fails the check, because it would otherwise go unchecked. Files that Git ignores don't count.
+
+File names must end in `.tf`, `.tf.json`, `.tftest.hcl` or `.tftest.json`, in lowercase, and must not start with a dot. Other names for Terraform or OpenTofu code, such as `MAIN.TF`, `main.tofu` or `rules.tftest.txt`, fail the check, because Terraform would skip most of them without an error. So does every other name that ends in `.tf*.hcl` or `.tf*.json`, such as `list.tfquery.hcl`, because `terraform validate` doesn't report errors in those files. Test mocks (`.tfmock.hcl` and `.tfmock.json`) and variable files (`.tfvars.json`) are allowed, because they hold data, not code.
+
+Symbolic links in `infra/` also fail the check, and so does `infra/` itself as a link, because a link can hide code from it.
+
+The infrastructure checks need no cloud credentials. Terraform and its providers get an empty home directory and only these variables from your environment: `PATH`, `TMPDIR`, `LANG`, `LC_*`, `TF_CLI_CONFIG_FILE`, `SSL_CERT_FILE`, `SSL_CERT_DIR` and the proxy settings (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `ALL_PROXY`, in upper or lower case). Two of these can still expose a secret: a proxy address that contains a password, and registry tokens in the file that `TF_CLI_CONFIG_FILE` names. That variable is normally not set. Set it only if you need it, for example to download providers from a mirror.
 
 It also scans the full Git history for secrets, so it fails in a shallow clone. [secrets.md](secrets.md) explains the scan and the Git hooks that run it before a commit and a push.

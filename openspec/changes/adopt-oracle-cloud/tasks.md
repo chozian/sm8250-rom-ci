@@ -36,19 +36,40 @@ Tasks marked **(chozian)** need admin access, an approval or knowledge that agen
 
 - [x] 5.1 Fill in `openspec/config.yaml` as in design decision 8; verify that `openspec instructions proposal --change adopt-oracle-cloud --json` returns the context and rules
 - [x] 5.2 Update `README.md` with the build platform, and describe the AWS document as covering an account that is being retired; verify that every link works
-- [x] 5.3 Search the repo for leftover names; verify that `tofu`, `opentofu` and `aws-build` appear only in `openspec/` and in the test for a leftover environment
+- [x] 5.3 Search the repo for leftover names; verify that `tofu`, `opentofu` and `aws-build` appear only in `openspec/` and in the test for a leftover environment (7.9 later adds the OpenTofu file names to the infrastructure check, its test and its documentation)
 
 ## 6. Merge and roll out
 
 - [x] 6.1 Run the full check; verify that `scripts/lint.sh` and `openspec validate --all` pass
 - [x] 6.2 With chozian's go-ahead, push the branch and open the pull request; verify that `lint` passes on GitHub and that the diff contains no private data
-- [ ] 6.3 **(chozian)** Review and merge the pull request
-- [ ] 6.4 **(chozian)** Run `scripts/repo-settings.sh --check`, then `--apply`; verify that the check lists only the environment changes, and that apply finishes without an error
-- [ ] 6.5 **(chozian)** Check that the live `aws-build` environment holds no secrets, delete it under **Settings > Environments**, and turn off admin bypass on `oci-build` and `oci-watch`; verify that `--check` exits 0 and prints no note about admin bypass
+- [x] 6.3 **(chozian)** Review and merge the pull request
+- [x] 6.4 **(chozian)** Run `scripts/repo-settings.sh --check`, then `--apply`; verify that the check lists only the environment changes, and that apply finishes without an error
+- [x] 6.5 **(chozian)** Check that the live `aws-build` environment holds no secrets, delete it under **Settings > Environments**, and turn off admin bypass on `oci-build` and `oci-watch`; verify that `--check` exits 0 and prints no note about admin bypass
 - [x] 6.6 From the sandbox, send a manual start request for `lint.yml` with the agent token; verify that GitHub answers 403. That workflow has no manual trigger, so nothing can start even if the token is too powerful
+
+## 7. Gaps found by verification
+
+- [x] 7.1 On a new branch from `main`, reject Terraform code outside `infra/<module>/` and its `tests/` in `scripts/check-infra.sh`; verify in `tests/test-infra.sh` that code directly in `infra/` (alone and beside a valid module) and in `infra/modules/x/` fails and names the file, and that tests in both allowed places still run
+- [x] 7.2 Run Terraform with only the allowed variables from design decision 5; verify with the fake provider that fake `AWS_*`, `OCI_*`, `GOOGLE_*`, `ARM_*`, `GH_TOKEN` and made-up variables don't reach it, and that `HOME` and `TF_HOME_OVERRIDE` are empty directories
+- [x] 7.3 Update the Lint section of `docs/repo-settings.md` with the allowed locations and the credential rule; verify that it matches the script
+- [x] 7.4 Run the full check; verify that `scripts/lint.sh` and `openspec validate --all` pass
+- [x] 7.5 Search the whole repo for Terraform code in `scripts/check-infra.sh`, using tracked files and new files that Git doesn't ignore; verify in `tests/test-infra.sh` that `terraform/main.tf` fails and is named, both without `infra/` and beside a valid module, and that an ignored `.terraform/` still doesn't count as code
+- [x] 7.6 Reject symbolic links in `infra/`, and `infra/` itself as a link; verify in `tests/test-infra.sh` that a linked module (alone and beside a valid module), a linked file and a linked `infra/` each fail and are named
+- [x] 7.7 Update the Lint section of `docs/repo-settings.md` with both rules, and add the two `oci-foundation` reminders from the workflow follow-up to its row in `docs/roadmap.md`; verify that the documents match the script and the design's risks
+- [x] 7.8 Run the full check again; verify that `scripts/lint.sh` and `openspec validate --all` pass
+- [x] 7.9 Reject file names that Terraform doesn't load in `scripts/check-infra.sh`, as in design decision 9; verify in `tests/test-infra.sh` that `.bad.tf`, `bad.tofu` and `tests/a.tftest.txt` in a valid module each fail and are named, that `bad.tofu` outside `infra/` fails too, and that `.tftest.hcl` and `.tftest.json` tests still run
+- [x] 7.10 Update the Lint section of `docs/repo-settings.md` with the file name rule; verify that it matches the script
+- [x] 7.11 Run the full check again; verify that `scripts/lint.sh` and `openspec validate --all` pass
+- [x] 7.12 Reject the remaining unchecked file names in `scripts/check-infra.sh`, as in design decision 9; verify in `tests/test-infra.sh` that `MAIN.TF`, `a.tfquery.hcl`, `a.tfstack.hcl`, `a.tfcomponent.json` and `a.tfmigrate.hcl` each fail and are named, that `MAIN.TF` and `a.tfquery.hcl` also fail without any other code, and that a module with a `.tfmock.hcl` file and its `.terraform.lock.hcl` still passes
+- [x] 7.13 Update the file name rule in the Lint section of `docs/repo-settings.md`; verify that it matches the script
+- [x] 7.14 Run the full check again; verify that `scripts/lint.sh` and `openspec validate --all` pass
+- [x] 7.15 Add the `TF_CLI_CONFIG_FILE` exception to the credential rule in the Lint section of `docs/repo-settings.md`; verify that it matches the script and design decision 5
+- [x] 7.16 Run the full check again; verify that `scripts/lint.sh` and `openspec validate --all` pass
+- [ ] 7.17 With chozian's go-ahead, push the branch and open the pull request; verify that `lint` passes on GitHub and that the diff contains no private data
+- [ ] 7.18 **(chozian)** Review and merge the pull request
 
 ## Workflow follow-up
 
-- Before archiving, check that `aws-account-baseline` (or `aws-account-retire`) no longer adds the "Infrastructure code checks" requirement. Two changes can't both add it.
+- Before archiving, check that `aws-account-retire` still doesn't add the "Infrastructure code checks" requirement. Two changes can't both add it.
 - Carry into `oci-tenancy-baseline`: add the `terraform` entry to Dependabot, and prove with the real Oracle provider that `lint` can't read `~/.oci`.
 - Carry into `oci-foundation`: close the `oci-watch` path described in the design's risks before storing a secret there, and test live that an agent can't approve a job waiting on `oci-build`. That test was planned in `aws-foundation`.
